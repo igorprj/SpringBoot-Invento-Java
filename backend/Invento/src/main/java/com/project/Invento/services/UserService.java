@@ -71,9 +71,10 @@ public class UserService {
 
     private UserResponseDTO toDTO(User user){
         UserResponseDTO dto = new UserResponseDTO(
+                user.getId(),
                 user.getName(),
                 user.getEmail(),
-                user.getPassword()
+                user.getRole()
         );
 
         return dto;
