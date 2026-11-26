@@ -1,14 +1,20 @@
-import React, { useState } from 'react';
-import { ProductRequestDTO } from '../types/product';
+import React, { useState, useEffect } from 'react';
+import { ProductRequestDTO, ProductResponseDTO } from '../types/product';
 import { api } from '../api/client';
 
 interface ProductModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onProductCreated: () => void;
+  onProductSaved: () => void;
+  productToEdit?: ProductResponseDTO | null;
 }
 
-export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onProductCreated }) => {
+export const ProductModal: React.FC<ProductModalProps> = ({
+  isOpen,
+  onClose,
+  onProductSaved,
+  productToEdit,
+}) => {
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
   const [description, setDescription] = useState('');
@@ -17,8 +23,36 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onP
   const [quantity, setQuantity] = useState<number | ''>(0);
   const [minimumStock, setMinimumStock] = useState<number | ''>(5);
   const [maximumStock, setMaximumStock] = useState<number | ''>(100);
+  const [active, setActive] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const isEditing = !!productToEdit;
+
+  useEffect(() => {
+    if (productToEdit) {
+      setName(productToEdit.name);
+      setSku(productToEdit.sku);
+      setDescription(productToEdit.description || '');
+      setCostPrice(productToEdit.costPrice);
+      setSalePrice(productToEdit.salePrice);
+      setQuantity(productToEdit.quantity);
+      setMinimumStock(productToEdit.minimumStock);
+      setMaximumStock(productToEdit.maximumStock);
+      setActive(productToEdit.active);
+    } else {
+      setName('');
+      setSku('');
+      setDescription('');
+      setCostPrice('');
+      setSalePrice('');
+      setQuantity(0);
+      setMinimumStock(5);
+      setMaximumStock(100);
+      setActive(true);
+    }
+    setError(null);
+  }, [productToEdit, isOpen]);
 
   if (!isOpen) return null;
 
@@ -36,25 +70,22 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onP
       quantity: Number(quantity),
       minimumStock: Number(minimumStock),
       maximumStock: Number(maximumStock),
-      active: true,
+      active,
     };
 
     try {
-      await api.post('/v1/products', payload);
-      onProductCreated();
+      if (isEditing && productToEdit) {
+        await api.put(`/v1/products/${productToEdit.id}`, payload);
+      } else {
+        await api.post('/v1/products', payload);
+      }
+      onProductSaved();
       onClose();
-      // Limpa os campos
-      setName('');
-      setSku('');
-      setDescription('');
-      setCostPrice('');
-      setSalePrice('');
-      setQuantity(0);
     } catch (err: any) {
       if (err.response && err.response.data && err.response.data.message) {
         setError(err.response.data.message);
       } else {
-        setError('Erro ao salvar o produto. Verifique os campos.');
+        setError(isEditing ? 'Erro ao atualizar o produto.' : 'Erro ao cadastrar o produto.');
       }
     } finally {
       setLoading(false);
@@ -65,7 +96,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onP
     <div className="modal-overlay">
       <div className="modal-card">
         <div className="modal-header">
-          <h3>Novo Produto</h3>
+          <h3>{isEditing ? 'Editar Produto' : 'Novo Produto'}</h3>
           <button type="button" onClick={onClose} className="modal-close-btn">
             &times;
           </button>
@@ -98,7 +129,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onP
             </div>
 
             <div className="form-group">
-              <label>Quantidade Inicial *</label>
+              <label>Quantidade em Estoque *</label>
               <input
                 type="number"
                 min="0"
@@ -165,6 +196,17 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onP
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
+
+            <div className="form-group col-span-2">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={active}
+                  onChange={(e) => setActive(e.target.checked)}
+                />
+                <span>Produto Ativo para Vendas</span>
+              </label>
+            </div>
           </div>
 
           <div className="modal-footer">
@@ -172,7 +214,7 @@ export const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onP
               Cancelar
             </button>
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? 'Salvando...' : 'Cadastrar Produto'}
+              {loading ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Cadastrar Produto'}
             </button>
           </div>
         </form>
