@@ -5,8 +5,10 @@ export interface UserRequestDTO {
 }
 
 export interface UserResponseDTO {
+  id: number;
   name: string;
   email: string;
+  role: 'USER' | 'ADMIN';
 }
 
 export interface AuthState {

@@ -2,10 +2,12 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { AdminRoute } from './components/AdminRoute';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Dashboard } from './pages/Dashboard';
 import { Products } from './pages/Products';
+import { Users } from './pages/Users';
 import './App.css';
 
 export const App: React.FC = () => {
@@ -17,7 +19,7 @@ export const App: React.FC = () => {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-          {/* Rotas Protegidas (Exigem Token JWT) */}
+          {/* Rotas Protegidas (Autenticadas) */}
           <Route
             path="/"
             element={
@@ -32,6 +34,16 @@ export const App: React.FC = () => {
               <ProtectedRoute>
                 <Products />
               </ProtectedRoute>
+            }
+          />
+
+          {/* Rota Protegida Exclusiva para Administradores (ADMIN) */}
+          <Route
+            path="/users"
+            element={
+              <AdminRoute>
+                <Users />
+              </AdminRoute>
             }
           />
 
