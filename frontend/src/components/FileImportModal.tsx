@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { api } from '../api/client';
+import { Icon } from './Icon';
 
 interface FileImportModalProps {
   isOpen: boolean;
@@ -27,7 +28,6 @@ export const FileImportModal: React.FC<FileImportModalProps> = ({
       setSelectedFile(file);
       setError(null);
 
-      // Detecta automaticamente o tipo pelo nome da extensão
       if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
         setImportType('xlsx');
       } else if (file.name.endsWith('.csv')) {
@@ -58,7 +58,7 @@ export const FileImportModal: React.FC<FileImportModalProps> = ({
         },
       });
 
-      setSuccess(`Arquivo ${importType.toUpperCase()} importado com sucesso!`);
+      setSuccess(`Arquivo ${importType.toUpperCase()} importado e processado com sucesso!`);
       setTimeout(() => {
         onImportSuccess();
         onClose();
@@ -69,7 +69,7 @@ export const FileImportModal: React.FC<FileImportModalProps> = ({
       if (err.response && err.response.data && typeof err.response.data === 'string') {
         setError(err.response.data);
       } else {
-        setError(`Falha ao importar o arquivo ${importType.toUpperCase()}. Verifique a estrutura e os dados.`);
+        setError(`Falha ao importar o arquivo ${importType.toUpperCase()}. Verifique se as colunas e formatos estão corretos.`);
       }
     } finally {
       setLoading(false);
@@ -77,46 +77,59 @@ export const FileImportModal: React.FC<FileImportModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-card">
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>Importar Produtos</h3>
-          <button type="button" onClick={onClose} className="modal-close-btn">
-            &times;
+          <h3>Importar Catálogo de Produtos</h3>
+          <button type="button" onClick={onClose} className="modal-close-button" title="Fechar">
+            <Icon name="x" size={18} />
           </button>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
-        {success && <div className="alert alert-success">{success}</div>}
+        {error && (
+          <div style={{ padding: '1rem 1.5rem 0 1.5rem' }}>
+            <div className="feedback-banner error">
+              <Icon name="alert-triangle" size={16} />
+              <span>{error}</span>
+            </div>
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit} className="modal-form">
-          <div className="form-group">
-            <label>Formato do Arquivo</label>
-            <div className="radio-group">
-              <label className="radio-label">
-                <input
-                  type="radio"
-                  name="importType"
-                  value="csv"
-                  checked={importType === 'csv'}
-                  onChange={() => setImportType('csv')}
-                />
-                <span>CSV (.csv)</span>
-              </label>
-              <label className="radio-label">
-                <input
-                  type="radio"
-                  name="importType"
-                  value="xlsx"
-                  checked={importType === 'xlsx'}
-                  onChange={() => setImportType('xlsx')}
-                />
-                <span>Excel (.xlsx)</span>
-              </label>
+        {success && (
+          <div style={{ padding: '1rem 1.5rem 0 1.5rem' }}>
+            <div className="feedback-banner success">
+              <Icon name="check-circle" size={16} />
+              <span>{success}</span>
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="modal-body">
+          <div className="form-field">
+            <label>Tipo de Arquivo</label>
+            <div className="filter-pills-group" style={{ width: 'fit-content', marginTop: '0.25rem' }}>
+              <button
+                type="button"
+                className={`filter-pill ${importType === 'csv' ? 'active' : ''}`}
+                onClick={() => setImportType('csv')}
+              >
+                CSV (.csv)
+              </button>
+              <button
+                type="button"
+                className={`filter-pill ${importType === 'xlsx' ? 'active' : ''}`}
+                onClick={() => setImportType('xlsx')}
+              >
+                Excel (.xlsx)
+              </button>
             </div>
           </div>
 
-          <div className="file-drop-area">
+          <div
+            className="dropzone-box"
+            style={{ marginTop: '1.25rem' }}
+            onClick={() => fileInputRef.current?.click()}
+          >
             <input
               ref={fileInputRef}
               type="file"
@@ -125,28 +138,36 @@ export const FileImportModal: React.FC<FileImportModalProps> = ({
               style={{ display: 'none' }}
               id="file-upload"
             />
-            <label htmlFor="file-upload" className="file-upload-label">
-              <span className="file-upload-icon">📁</span>
-              {selectedFile ? (
-                <div className="file-info">
-                  <strong>{selectedFile.name}</strong>
-                  <span>({(selectedFile.size / 1024).toFixed(1)} KB)</span>
-                </div>
-              ) : (
-                <div>
-                  <strong>Clique para selecionar um arquivo</strong>
-                  <p>Formatos suportados: {importType === 'csv' ? 'CSV separado por ponto e vírgula (;)' : 'Planilha Excel XLSX'}</p>
-                </div>
-              )}
-            </label>
+            <div className="dropzone-content">
+              <div className="dropzone-icon">
+                <Icon name={importType === 'csv' ? 'file-text' : 'file-spreadsheet'} size={24} />
+              </div>
+              <div className="dropzone-text">
+                {selectedFile ? (
+                  <div>
+                    <strong>{selectedFile.name}</strong>
+                    <p>{(selectedFile.size / 1024).toFixed(1)} KB pronto para envio</p>
+                  </div>
+                ) : (
+                  <div>
+                    <strong>Clique para selecionar a planilha</strong>
+                    <p>
+                      {importType === 'csv'
+                        ? 'Arquivo de texto delimitado por ponto e vírgula (;)'
+                        : 'Planilha formato Microsoft Excel (.xlsx)'}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="modal-footer">
-            <button type="button" onClick={onClose} className="btn-secondary" disabled={loading}>
+          <div className="modal-footer" style={{ margin: '1.5rem -1.5rem -1.5rem -1.5rem' }}>
+            <button type="button" onClick={onClose} className="btn btn-secondary" disabled={loading}>
               Cancelar
             </button>
-            <button type="submit" className="btn-primary" disabled={loading || !selectedFile}>
-              {loading ? 'Importando...' : 'Iniciar Importação'}
+            <button type="submit" className="btn btn-primary" disabled={loading || !selectedFile}>
+              {loading ? 'Processando dados...' : 'Confirmar Importação'}
             </button>
           </div>
         </form>

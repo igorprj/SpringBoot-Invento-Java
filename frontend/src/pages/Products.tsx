@@ -4,10 +4,14 @@ import { api } from '../api/client';
 import { Navbar } from '../components/Navbar';
 import { ProductModal } from '../components/ProductModal';
 import { FileImportModal } from '../components/FileImportModal';
+import { Icon } from '../components/Icon';
+
+type FilterStatus = 'all' | 'low' | 'out' | 'active' | 'inactive';
 
 export const Products: React.FC = () => {
   const [products, setProducts] = useState<ProductResponseDTO[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<FilterStatus>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -58,9 +62,7 @@ export const Products: React.FC = () => {
   const handleExportCsv = async () => {
     setExportingCsv(true);
     try {
-      const response = await api.get('/v1/products/export/csv', {
-        responseType: 'blob',
-      });
+      const response = await api.get('/v1/products/export/csv', { responseType: 'blob' });
       const url = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv' }));
       const link = document.createElement('a');
       link.href = url;
@@ -79,9 +81,7 @@ export const Products: React.FC = () => {
   const handleExportXlsx = async () => {
     setExportingXlsx(true);
     try {
-      const response = await api.get('/v1/products/export/xlsx', {
-        responseType: 'blob',
-      });
+      const response = await api.get('/v1/products/export/xlsx', { responseType: 'blob' });
       const url = window.URL.createObjectURL(
         new Blob([response.data], {
           type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -104,11 +104,22 @@ export const Products: React.FC = () => {
   const formatCurrency = (val: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
 
-  const filteredProducts = products.filter(
-    (p) =>
+  const filteredProducts = products.filter((p) => {
+    // Filtro por texto
+    const matchesSearch =
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.sku.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+      p.sku.toLowerCase().includes(searchTerm.toLowerCase());
+
+    if (!matchesSearch) return false;
+
+    // Filtro por status
+    if (statusFilter === 'low') return p.quantity <= p.minimumStock && p.quantity > 0;
+    if (statusFilter === 'out') return p.quantity === 0;
+    if (statusFilter === 'active') return p.active;
+    if (statusFilter === 'inactive') return !p.active;
+
+    return true;
+  });
 
   return (
     <div className="dashboard-layout">
@@ -116,38 +127,44 @@ export const Products: React.FC = () => {
 
       <main className="dashboard-content">
         <div className="page-header">
-          <div>
+          <div className="page-header-text">
             <h2>Inventário de Produtos</h2>
-            <p>Gerencie o estoque, preços, importação e exportação de itens</p>
+            <p>Gerencie especificações, custos, preços de venda e níveis de estoque</p>
           </div>
           <div className="header-actions">
-            <button onClick={() => setIsImportModalOpen(true)} className="btn-secondary">
-              📥 Importar
+            <button onClick={() => setIsImportModalOpen(true)} className="btn btn-secondary" title="Importar arquivo CSV ou Excel">
+              <Icon name="upload" size={15} />
+              <span>Importar</span>
             </button>
             <button
               onClick={handleExportCsv}
-              className="btn-secondary"
+              className="btn btn-secondary"
               disabled={exportingCsv || products.length === 0}
-              title="Baixar lista em formato CSV"
+              title="Baixar lista em CSV"
             >
-              {exportingCsv ? 'Exportando...' : '📄 CSV'}
+              <Icon name="file-text" size={15} />
+              <span>{exportingCsv ? 'Exportando...' : 'CSV'}</span>
             </button>
             <button
               onClick={handleExportXlsx}
-              className="btn-secondary"
+              className="btn btn-secondary"
               disabled={exportingXlsx || products.length === 0}
-              title="Baixar lista em formato Excel XLSX"
+              title="Baixar lista em Excel"
             >
-              {exportingXlsx ? 'Exportando...' : '📊 Excel'}
+              <Icon name="file-spreadsheet" size={15} />
+              <span>{exportingXlsx ? 'Exportando...' : 'Excel'}</span>
             </button>
-            <button onClick={handleOpenCreateModal} className="btn-primary">
-              + Novo Produto
+            <button onClick={handleOpenCreateModal} className="btn btn-primary">
+              <Icon name="plus" size={16} />
+              <span>Novo Produto</span>
             </button>
           </div>
         </div>
 
+        {/* Barra de Filtros e Busca */}
         <div className="table-controls">
-          <div className="search-bar">
+          <div className="search-input-wrapper">
+            <Icon name="search" size={16} className="search-icon" />
             <input
               type="text"
               placeholder="Buscar por nome ou SKU..."
@@ -155,93 +172,152 @@ export const Products: React.FC = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <span className="items-count">
-            {filteredProducts.length} {filteredProducts.length === 1 ? 'produto encontrado' : 'produtos encontrados'}
-          </span>
+
+          <div className="filter-pills-group">
+            <button
+              type="button"
+              className={`filter-pill ${statusFilter === 'all' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('all')}
+            >
+              Todos ({products.length})
+            </button>
+            <button
+              type="button"
+              className={`filter-pill ${statusFilter === 'low' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('low')}
+            >
+              Estoque Baixo
+            </button>
+            <button
+              type="button"
+              className={`filter-pill ${statusFilter === 'out' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('out')}
+            >
+              Esgotados
+            </button>
+            <button
+              type="button"
+              className={`filter-pill ${statusFilter === 'active' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('active')}
+            >
+              Ativos
+            </button>
+            <button
+              type="button"
+              className={`filter-pill ${statusFilter === 'inactive' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('inactive')}
+            >
+              Inativos
+            </button>
+          </div>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && (
+          <div className="feedback-banner error">
+            <Icon name="alert-triangle" size={16} />
+            <span>{error}</span>
+          </div>
+        )}
 
-        <div className="table-container">
+        {/* Tabela de Produtos */}
+        <div className="table-card">
           {loading ? (
-            <div className="loading-state">Carregando inventário...</div>
+            <div className="empty-catalog-state">
+              <p>Carregando inventário...</p>
+            </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="empty-state">
-              <p>Nenhum produto cadastrado ou correspondente à busca.</p>
-              <div className="empty-actions">
-                <button onClick={handleOpenCreateModal} className="btn-primary">
-                  Cadastrar o primeiro produto
+            <div className="empty-catalog-state">
+              <div className="empty-catalog-icon">
+                <Icon name="package" size={24} />
+              </div>
+              <p>
+                <strong>Nenhum produto encontrado</strong>
+              </p>
+              <span style={{ fontSize: '0.85rem' }}>
+                {searchTerm || statusFilter !== 'all'
+                  ? 'Tente ajustar os filtros ou o termo de busca pesquisado.'
+                  : 'Comece adicionando seu primeiro produto ao catálogo.'}
+              </span>
+              <div className="empty-catalog-actions">
+                <button onClick={handleOpenCreateModal} className="btn btn-primary">
+                  <Icon name="plus" size={15} />
+                  <span>Cadastrar Produto</span>
                 </button>
-                <button onClick={() => setIsImportModalOpen(true)} className="btn-secondary">
-                  Importar via CSV / Excel
+                <button onClick={() => setIsImportModalOpen(true)} className="btn btn-secondary">
+                  <Icon name="upload" size={15} />
+                  <span>Importar Planilha</span>
                 </button>
               </div>
             </div>
           ) : (
-            <table className="products-table">
-              <thead>
-                <tr>
-                  <th>SKU</th>
-                  <th>Produto</th>
-                  <th>Preço Custo</th>
-                  <th>Preço Venda</th>
-                  <th>Estoque</th>
-                  <th>Status</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredProducts.map((p) => {
-                  const isOutOfStock = p.quantity === 0;
-                  const isLowStock = p.quantity <= p.minimumStock;
+            <div className="table-responsive">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>SKU</th>
+                    <th>Produto</th>
+                    <th className="num-col">Preço Custo</th>
+                    <th className="num-col">Preço Venda</th>
+                    <th className="num-col">Estoque</th>
+                    <th style={{ textAlign: 'center' }}>Status</th>
+                    <th style={{ textAlign: 'right' }}>Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredProducts.map((p) => {
+                    const isOutOfStock = p.quantity === 0;
+                    const isLowStock = p.quantity <= p.minimumStock;
 
-                  return (
-                    <tr key={p.id} className={!p.active ? 'row-inactive' : ''}>
-                      <td className="sku-cell">{p.sku}</td>
-                      <td>
-                        <div className="product-title">{p.name}</div>
-                        {p.description && <div className="product-desc">{p.description}</div>}
-                      </td>
-                      <td>{formatCurrency(p.costPrice)}</td>
-                      <td className="sale-price">{formatCurrency(p.salePrice)}</td>
-                      <td>
-                        <span className="qty-number">{p.quantity}</span>
-                        <span className="qty-limits"> (Mín: {p.minimumStock} / Máx: {p.maximumStock})</span>
-                      </td>
-                      <td>
-                        {!p.active ? (
-                          <span className="status-tag neutral">Inativo</span>
-                        ) : isOutOfStock ? (
-                          <span className="status-tag danger">Esgotado</span>
-                        ) : isLowStock ? (
-                          <span className="status-tag warning">Estoque Baixo</span>
-                        ) : (
-                          <span className="status-tag success">Normal</span>
-                        )}
-                      </td>
-                      <td>
-                        <div className="actions-cell">
-                          <button
-                            onClick={() => handleOpenEditModal(p)}
-                            className="btn-edit-outline"
-                            title="Editar produto"
-                          >
-                            Editar
-                          </button>
-                          <button
-                            onClick={() => handleDelete(p.id, p.name)}
-                            className="btn-danger-outline"
-                            title="Excluir produto"
-                          >
-                            Excluir
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                    return (
+                      <tr key={p.id} className={!p.active ? 'row-inactive' : ''}>
+                        <td>
+                          <span className="cell-sku">{p.sku}</span>
+                        </td>
+                        <td>
+                          <div className="cell-product-name">{p.name}</div>
+                          {p.description && <div className="cell-product-desc">{p.description}</div>}
+                        </td>
+                        <td className="num-col">{formatCurrency(p.costPrice)}</td>
+                        <td className="num-col cell-price">{formatCurrency(p.salePrice)}</td>
+                        <td className="num-col">
+                          <span className="cell-stock-count">{p.quantity}</span>
+                          <span className="cell-stock-limits"> (Mín: {p.minimumStock} / Máx: {p.maximumStock})</span>
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          {!p.active ? (
+                            <span className="status-badge neutral">Inativo</span>
+                          ) : isOutOfStock ? (
+                            <span className="status-badge danger">Esgotado</span>
+                          ) : isLowStock ? (
+                            <span className="status-badge warning">Estoque Baixo</span>
+                          ) : (
+                            <span className="status-badge success">Normal</span>
+                          )}
+                        </td>
+                        <td>
+                          <div className="actions-cluster">
+                            <button
+                              onClick={() => handleOpenEditModal(p)}
+                              className="btn-icon-only"
+                              title="Editar produto"
+                            >
+                              <Icon name="edit" size={15} />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(p.id, p.name)}
+                              className="btn-icon-only danger"
+                              title="Excluir produto"
+                            >
+                              <Icon name="trash" size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </main>
