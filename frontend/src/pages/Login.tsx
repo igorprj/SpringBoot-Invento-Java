@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { Icon } from '../components/Icon';
 
 export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -21,9 +22,9 @@ export const Login: React.FC = () => {
       navigate('/');
     } catch (err: any) {
       if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-        setError('E-mail ou senha inválidos.');
+        setError('E-mail ou senha inválidos. Verifique suas credenciais.');
       } else {
-        setError('Erro ao conectar ao servidor. Verifique se o backend está rodando.');
+        setError('Não foi possível conectar ao servidor. Certifique-se de que a API está em execução.');
       }
     } finally {
       setLoading(false);
@@ -31,29 +32,37 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <div className="auth-header">
+    <div className="auth-wrapper">
+      <div className="auth-panel">
+        <div className="auth-brand-header">
+          <div className="auth-brand-logo">
+            <Icon name="package" size={24} />
+          </div>
           <h2>Invento</h2>
-          <p>Entre com suas credenciais para acessar o estoque</p>
+          <p>Acesse sua conta para gerenciar o estoque</p>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && (
+          <div className="feedback-banner error">
+            <Icon name="alert-triangle" size={16} />
+            <span>{error}</span>
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="form-group">
+        <form onSubmit={handleSubmit} className="auth-form-body">
+          <div className="form-field">
             <label htmlFor="email">E-mail</label>
             <input
               id="email"
               type="email"
-              placeholder="seu@email.com"
+              placeholder="seu.email@empresa.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
           </div>
 
-          <div className="form-group">
+          <div className="form-field">
             <label htmlFor="password">Senha</label>
             <input
               id="password"
@@ -65,14 +74,14 @@ export const Login: React.FC = () => {
             />
           </div>
 
-          <button type="submit" className="btn-primary w-full" disabled={loading}>
-            {loading ? 'Entrando...' : 'Entrar no Sistema'}
+          <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }} disabled={loading}>
+            {loading ? 'Validando acesso...' : 'Entrar no Sistema'}
           </button>
         </form>
 
-        <div className="auth-footer">
+        <div className="auth-footer-prompt">
           <p>
-            Não tem uma conta? <Link to="/register">Cadastre-se</Link>
+            Não tem uma conta cadastrada? <Link to="/register">Criar nova conta</Link>
           </p>
         </div>
       </div>

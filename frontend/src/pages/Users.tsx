@@ -3,6 +3,7 @@ import { UserResponseDTO } from '../types/auth';
 import { api } from '../api/client';
 import { Navbar } from '../components/Navbar';
 import { UserModal } from '../components/UserModal';
+import { Icon } from '../components/Icon';
 
 export const Users: React.FC = () => {
   const [users, setUsers] = useState<UserResponseDTO[]>([]);
@@ -20,9 +21,9 @@ export const Users: React.FC = () => {
       setUsers(response.data);
     } catch (err: any) {
       if (err.response && err.response.status === 403) {
-        setError('Acesso negado. Apenas administradores (ADMIN) podem gerenciar usuários.');
+        setError('Acesso restrito. Somente administradores (ADMIN) têm permissão para acessar esta área.');
       } else {
-        setError('Não foi possível carregar a lista de usuários.');
+        setError('Não foi possível carregar a lista de operadores e usuários.');
       }
     } finally {
       setLoading(false);
@@ -67,17 +68,21 @@ export const Users: React.FC = () => {
 
       <main className="dashboard-content">
         <div className="page-header">
-          <div>
+          <div className="page-header-text">
             <h2>Gestão de Usuários</h2>
-            <p>Controle de operadores e administradores do sistema</p>
+            <p>Controle de credenciais, permissões de acesso e operadores do sistema</p>
           </div>
-          <button onClick={handleOpenCreateModal} className="btn-primary">
-            + Novo Usuário
-          </button>
+          <div className="header-actions">
+            <button onClick={handleOpenCreateModal} className="btn btn-primary">
+              <Icon name="plus" size={16} />
+              <span>Novo Usuário</span>
+            </button>
+          </div>
         </div>
 
         <div className="table-controls">
-          <div className="search-bar">
+          <div className="search-input-wrapper">
+            <Icon name="search" size={16} className="search-icon" />
             <input
               type="text"
               placeholder="Buscar por nome ou e-mail..."
@@ -85,69 +90,89 @@ export const Users: React.FC = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <span className="items-count">
-            {filteredUsers.length} {filteredUsers.length === 1 ? 'usuário encontrado' : 'usuários encontrados'}
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            {filteredUsers.length} {filteredUsers.length === 1 ? 'usuário cadastrado' : 'usuários cadastrados'}
           </span>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && (
+          <div className="feedback-banner error">
+            <Icon name="alert-triangle" size={16} />
+            <span>{error}</span>
+          </div>
+        )}
 
-        <div className="table-container">
+        <div className="table-card">
           {loading ? (
-            <div className="loading-state">Carregando usuários...</div>
+            <div className="empty-catalog-state">
+              <p>Carregando usuários...</p>
+            </div>
           ) : filteredUsers.length === 0 ? (
-            <div className="empty-state">
-              <p>Nenhum usuário encontrado.</p>
-              <button onClick={handleOpenCreateModal} className="btn-secondary">
-                Cadastrar usuário
-              </button>
+            <div className="empty-catalog-state">
+              <div className="empty-catalog-icon">
+                <Icon name="users" size={24} />
+              </div>
+              <p>
+                <strong>Nenhum usuário localizado</strong>
+              </p>
+              <div className="empty-catalog-actions">
+                <button onClick={handleOpenCreateModal} className="btn btn-primary">
+                  <Icon name="plus" size={15} />
+                  <span>Cadastrar Usuário</span>
+                </button>
+              </div>
             </div>
           ) : (
-            <table className="products-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Nome</th>
-                  <th>E-mail</th>
-                  <th>Perfil</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUsers.map((u) => (
-                  <tr key={u.id}>
-                    <td className="sku-cell">#{u.id}</td>
-                    <td>
-                      <div className="product-title">{u.name}</div>
-                    </td>
-                    <td>{u.email}</td>
-                    <td>
-                      <span className={`status-tag ${u.role === 'ADMIN' ? 'success' : 'neutral'}`}>
-                        {u.role || 'USER'}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="actions-cell">
-                        <button
-                          onClick={() => handleOpenEditModal(u)}
-                          className="btn-edit-outline"
-                          title="Editar usuário"
-                        >
-                          Editar
-                        </button>
-                        <button
-                          onClick={() => handleDelete(u.id, u.name)}
-                          className="btn-danger-outline"
-                          title="Excluir usuário"
-                        >
-                          Excluir
-                        </button>
-                      </div>
-                    </td>
+            <div className="table-responsive">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '80px' }}>ID</th>
+                    <th>Nome do Usuário</th>
+                    <th>E-mail</th>
+                    <th style={{ textAlign: 'center' }}>Nível de Acesso</th>
+                    <th style={{ textAlign: 'right' }}>Ações</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {filteredUsers.map((u) => (
+                    <tr key={u.id}>
+                      <td>
+                        <span className="cell-sku">#{u.id}</span>
+                      </td>
+                      <td>
+                        <div className="cell-product-name">{u.name}</div>
+                      </td>
+                      <td>{u.email}</td>
+                      <td style={{ textAlign: 'center' }}>
+                        <span className={`status-badge ${u.role === 'ADMIN' ? 'success' : 'neutral'}`}>
+                          <Icon name={u.role === 'ADMIN' ? 'shield' : 'users'} size={12} />
+                          <span>{u.role || 'USER'}</span>
+                        </span>
+                      </td>
+                      <td>
+                        <div className="actions-cluster">
+                          <button
+                            onClick={() => handleOpenEditModal(u)}
+                            className="btn-icon-only"
+                            title="Editar credenciais"
+                          >
+                            <Icon name="edit" size={15} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(u.id, u.name)}
+                            className="btn-icon-only danger"
+                            title="Excluir usuário"
+                          >
+                            <Icon name="trash" size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </main>

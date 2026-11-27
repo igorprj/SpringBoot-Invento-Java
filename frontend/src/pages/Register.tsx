@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { Icon } from '../components/Icon';
 
 export const Register: React.FC = () => {
   const [name, setName] = useState('');
@@ -21,7 +22,7 @@ export const Register: React.FC = () => {
 
     try {
       await register(name, email, password);
-      setSuccess('Cadastro realizado com sucesso! Redirecionando para o login...');
+      setSuccess('Conta criada com sucesso! Redirecionando para o login...');
       setTimeout(() => {
         navigate('/login');
       }, 1500);
@@ -29,7 +30,7 @@ export const Register: React.FC = () => {
       if (err.response && err.response.data && err.response.data.message) {
         setError(err.response.data.message);
       } else {
-        setError('Erro ao cadastrar usuário. Tente novamente.');
+        setError('Erro ao registrar usuário. Tente novamente.');
       }
     } finally {
       setLoading(false);
@@ -37,43 +38,57 @@ export const Register: React.FC = () => {
   };
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <div className="auth-header">
+    <div className="auth-wrapper">
+      <div className="auth-panel">
+        <div className="auth-brand-header">
+          <div className="auth-brand-logo">
+            <Icon name="package" size={24} />
+          </div>
           <h2>Criar Conta</h2>
-          <p>Cadastre-se para gerenciar o inventário</p>
+          <p>Cadastre-se para ter acesso ao inventário</p>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
-        {success && <div className="alert alert-success">{success}</div>}
+        {error && (
+          <div className="feedback-banner error">
+            <Icon name="alert-triangle" size={16} />
+            <span>{error}</span>
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="form-group">
+        {success && (
+          <div className="feedback-banner success">
+            <Icon name="check-circle" size={16} />
+            <span>{success}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="auth-form-body">
+          <div className="form-field">
             <label htmlFor="name">Nome Completo</label>
             <input
               id="name"
               type="text"
-              placeholder="Ex: João Silva"
+              placeholder="Ex: Carlos Eduardo"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="email">E-mail</label>
+          <div className="form-field">
+            <label htmlFor="email">E-mail Corporativo</label>
             <input
               id="email"
               type="email"
-              placeholder="seu@email.com"
+              placeholder="seu.email@empresa.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="password">Senha</label>
+          <div className="form-field">
+            <label htmlFor="password">Senha de Acesso</label>
             <input
               id="password"
               type="password"
@@ -84,14 +99,14 @@ export const Register: React.FC = () => {
             />
           </div>
 
-          <button type="submit" className="btn-primary w-full" disabled={loading}>
-            {loading ? 'Cadastrando...' : 'Cadastrar'}
+          <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '0.5rem' }} disabled={loading}>
+            {loading ? 'Cadastrando dados...' : 'Criar Conta'}
           </button>
         </form>
 
-        <div className="auth-footer">
+        <div className="auth-footer-prompt">
           <p>
-            Já possui uma conta? <Link to="/login">Fazer Login</Link>
+            Já possui acesso? <Link to="/login">Fazer Login</Link>
           </p>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { UserResponseDTO, UserRequestDTO } from '../types/auth';
 import { api } from '../api/client';
+import { Icon } from './Icon';
 
 interface UserModalProps {
   isOpen: boolean;
@@ -27,7 +28,7 @@ export const UserModal: React.FC<UserModalProps> = ({
     if (userToEdit) {
       setName(userToEdit.name);
       setEmail(userToEdit.email);
-      setPassword(''); // Deixar em branco na edição se não quiser alterar
+      setPassword('');
     } else {
       setName('');
       setEmail('');
@@ -46,7 +47,7 @@ export const UserModal: React.FC<UserModalProps> = ({
     const payload: UserRequestDTO = {
       name,
       email,
-      password: password || '12345678', // Se edição sem nova senha, mantém ou atualiza
+      password: password || '12345678',
     };
 
     try {
@@ -61,7 +62,7 @@ export const UserModal: React.FC<UserModalProps> = ({
       if (err.response && err.response.data && err.response.data.message) {
         setError(err.response.data.message);
       } else {
-        setError(isEditing ? 'Erro ao atualizar usuário.' : 'Erro ao cadastrar usuário.');
+        setError(isEditing ? 'Erro ao atualizar dados do usuário.' : 'Erro ao cadastrar novo usuário.');
       }
     } finally {
       setLoading(false);
@@ -69,43 +70,50 @@ export const UserModal: React.FC<UserModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-card">
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>{isEditing ? 'Editar Usuário' : 'Novo Usuário'}</h3>
-          <button type="button" onClick={onClose} className="modal-close-btn">
-            &times;
+          <h3>{isEditing ? 'Editar Usuário' : 'Novo Usuário do Sistema'}</h3>
+          <button type="button" onClick={onClose} className="modal-close-button" title="Fechar">
+            <Icon name="x" size={18} />
           </button>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && (
+          <div style={{ padding: '1rem 1.5rem 0 1.5rem' }}>
+            <div className="feedback-banner error">
+              <Icon name="alert-triangle" size={16} />
+              <span>{error}</span>
+            </div>
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit} className="modal-form">
-          <div className="form-group">
+        <form onSubmit={handleSubmit} className="modal-body">
+          <div className="form-field">
             <label>Nome Completo *</label>
             <input
               type="text"
-              placeholder="Ex: Ana Souza"
+              placeholder="Ex: Ana Clara Souza"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
             />
           </div>
 
-          <div className="form-group">
-            <label>E-mail *</label>
+          <div className="form-field" style={{ marginTop: '1rem' }}>
+            <label>E-mail Corporativo *</label>
             <input
               type="email"
-              placeholder="ana@invento.com"
+              placeholder="ana.souza@empresa.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
           </div>
 
-          <div className="form-group">
+          <div className="form-field" style={{ marginTop: '1rem' }}>
             <label>
-              {isEditing ? 'Nova Senha (deixe em branco para não alterar)' : 'Senha de Acesso *'}
+              {isEditing ? 'Nova Senha (opcional, deixe em branco para manter)' : 'Senha de Acesso Inicial *'}
             </label>
             <input
               type="password"
@@ -116,11 +124,11 @@ export const UserModal: React.FC<UserModalProps> = ({
             />
           </div>
 
-          <div className="modal-footer">
-            <button type="button" onClick={onClose} className="btn-secondary" disabled={loading}>
+          <div className="modal-footer" style={{ margin: '1.5rem -1.5rem -1.5rem -1.5rem' }}>
+            <button type="button" onClick={onClose} className="btn btn-secondary" disabled={loading}>
               Cancelar
             </button>
-            <button type="submit" className="btn-primary" disabled={loading}>
+            <button type="submit" className="btn btn-primary" disabled={loading}>
               {loading ? 'Salvando...' : isEditing ? 'Salvar Alterações' : 'Cadastrar Usuário'}
             </button>
           </div>
